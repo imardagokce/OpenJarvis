@@ -1,0 +1,7 @@
+# Extra packages for arda_ext, layered on top of the project venv by jarvis.ps1.
+openwakeword==0.6.0
+piper-tts==1.9.1
+edge-tts==7.4.2
+tavily-python>=0.5
+mss>=9
+pyautogui>=0.9.54

@@ -1,6 +1,7 @@
 # Run jarvis with API keys from cloud-keys.env loaded into this process only.
 # Upstream CLI does not read that file itself. Values are never printed.
-# Usage: .\arda_ext\jarvis.ps1 ask "hello"
+# Usage: .\arda_ext\jarvis.ps1              talk or type (also: chat, voice)
+#        .\arda_ext\jarvis.ps1 ask "hello"  any other upstream command
 $keys = if ($env:ARDA_KEYS_FILE) { $env:ARDA_KEYS_FILE } else { Join-Path $HOME '.openjarvis\cloud-keys.env' }
 $loaded = @()
 try {
@@ -23,7 +24,15 @@ try {
     $ardaConfig = Join-Path $HOME '.openjarvis\config.arda.toml'
     if (-not $oldConfig -and (Test-Path $ardaConfig)) { $env:OPENJARVIS_CONFIG = $ardaConfig }
     try {
-        uv run --no-sync --project (Split-Path $PSScriptRoot -Parent) python (Join-Path $PSScriptRoot 'run.py') @args
+        $root = Split-Path $PSScriptRoot -Parent
+        # one assistant: talking and typing are the same session
+        if ($args.Count -eq 0 -or $args[0] -in 'voice', 'chat') {
+            $extra = Join-Path $PSScriptRoot 'requirements.txt'
+            uv run --no-sync --project $root --with-requirements $extra python (Join-Path $PSScriptRoot 'voice\listen.py') @($args | Select-Object -Skip 1)
+        }
+        else {
+            uv run --no-sync --project $root python (Join-Path $PSScriptRoot 'run.py') @args
+        }
         $code = $LASTEXITCODE
     }
     finally { $env:OPENJARVIS_CONFIG = $oldConfig }

@@ -3,3 +3,4 @@
 !.env.example
 *.log
 __pycache__/
+*.wav

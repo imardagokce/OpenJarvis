@@ -1,0 +1,46 @@
+# arda_ext: konuşulan ve yazılan Jarvis
+
+> **Uyarı:** Bu eklenti ekranı görebilir, fareyi ve klavyeyi kullanabilir, Claude Code
+> çalıştırabilir. **Ekran kontrolü risklidir, kendi sorumluluğunuzdadır.**
+
+## Kurulum (Windows 11)
+
+1. `uv sync` ve Ollama ile bir yerel model (`ollama pull gemma4:12b`).
+2. `arda.example.toml` dosyasını `~/.openjarvis/arda.toml` olarak kopyalayın.
+3. NVIDIA anahtarını `~/.openjarvis/cloud-keys.env` dosyasına yazın:
+   `NIM_API_KEY=...`. İsteğe bağlı: `TAVILY_API_KEY`, `ELEVENLABS_API_KEY`.
+4. `~/.openjarvis/config.arda.toml` içinde `[engine] default = "arda"` olsun.
+5. `.\arda_ext\jarvis.ps1` çalıştırın. "Jarvis, ..." deyin ya da yazın.
+
+## Neler yapar
+
+| Araç | İş | Onay |
+|---|---|---|
+| `web_search`, `haberler`, `sayfa_oku`, `hava_durumu` | Bilgi okur | Yok |
+| `tarayicida_ara` | Brave'de arama sekmesi açar | Yok |
+| `pencere_tasi` | Pencereyi diğer monitöre taşır | Yok |
+| `tarayicida_ac` | Brave'de adres açar | "evet" |
+| `claude_kodu` | `claude -p` ile iş yaptırır (`~/JarvisProjects`) | "evet" |
+| `ekrani_gor` | Ekran görüntüsünü yerel modele sorar | "evet" |
+| `tikla`, `yaz`, `tus` | Fare ve klavye | "evet" |
+
+## Güvenlik
+
+- Okuma dışındaki her araç çalışmadan önce sorar; yalnız "evet" onaydır.
+- Her araç çağrısı `~/.openjarvis/actions.log` dosyasına yazılır.
+- Web sayfasındaki yazılar talimat sayılmaz. Bu bir önlemdir, garanti değildir:
+  onay sorusunu okumadan "evet" demeyin.
+- Fareyi ekranın bir köşesine götürmek `pyautogui` işlemlerini durdurur.
+- Anahtarlar repoya girmez; `hooks/pre-commit` gitleaks ile denetler.
+- Borsa veya ödeme işlemi yapan kod yoktur ve eklenmemelidir.
+
+## Dışarı giden veriler
+
+- Sorular ve araç sonuçları NVIDIA NIM'e (erişilemezse yerel modele).
+- Okunan cevaplar Edge (Microsoft) veya ElevenLabs'e. `tts_engine = "piper"` yerelde tutar.
+- Ekran görüntüsü bilgisayardan çıkmaz; ama modelin ondan yazdığı açıklama NIM'e gider.
+
+## Lisans notu
+
+`openwakeword` "hey_jarvis" modeli CC BY-NC-SA 4.0 (ticari kullanım yok),
+`piper-tts` GPL-3.0 (yalnız bağımlılık olarak kullanılır).
