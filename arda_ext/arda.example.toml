@@ -6,4 +6,4 @@ timeout = 60
 
 [[tier]]
 engine = "ollama"
-model = "qwen3:14b"
+model = "gemma4:12b"
