@@ -1,0 +1,15 @@
+# Default gitleaks rules plus the cloud providers this fork uses.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "nvidia-api-key"
+description = "NVIDIA build.nvidia.com API key"
+regex = '''nvapi-[A-Za-z0-9_\-]{20,}'''
+keywords = ["nvapi-"]
+
+[[rules]]
+id = "openrouter-api-key"
+description = "OpenRouter API key"
+regex = '''sk-or-v1-[a-f0-9]{32,}'''
+keywords = ["sk-or-v1-"]

@@ -1,0 +1,16 @@
+#!/bin/sh
+# Secret guard. Install: cp arda_ext/hooks/pre-commit .git/hooks/pre-commit
+# Fails closed: no gitleaks means no commit.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+if git diff --cached --name-only --diff-filter=ACMR | grep -Ei '\.env$|(^|/)\.env\.' | grep -v '\.env\.example$'; then
+    echo "BLOCKED: env file staged (listed above)." >&2
+    exit 1
+fi
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+    echo "BLOCKED: gitleaks not found on PATH. Open a new terminal or install it." >&2
+    exit 1
+fi
+
+exec gitleaks git --pre-commit --staged --redact --no-banner -v --config arda_ext/.gitleaks.toml
