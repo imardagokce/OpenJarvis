@@ -182,7 +182,7 @@ def is_yes(answer: str) -> bool:
     return re.fullmatch(r"\W*evet\W*", answer, re.I) is not None
 
 
-def converse(cfg: dict, wake: WakeWord, stt, engine, speaker) -> None:
+def converse(cfg: dict, wake: WakeWord, stt, engine, speaker, typed=None) -> None:
     """Talk or type: both go to the same Jarvis, with the same memory and tools."""
     import sounddevice as sd
 
@@ -197,7 +197,7 @@ def converse(cfg: dict, wake: WakeWord, stt, engine, speaker) -> None:
     from openjarvis.core.types import Message, Role
 
     detector = SpeechDetector(cfg["vad_threshold"], cfg["silence_threshold"])
-    typed = typed_lines()
+    typed = typed_lines() if typed is None else typed  # the window has its own
     extra.background = True
     asking = False  # while asking for approval, finished jobs wait
     with sd.InputStream(
@@ -368,7 +368,7 @@ def bench(cfg: dict) -> None:
         print(f"{name:15s} {time.time() - start:5.1f} sn  {text}", flush=True)
 
 
-def main() -> None:
+def main(typed: queue.Queue | None = None) -> None:
     import logging
     import winsound  # noqa: F401  (Windows only for now)
 
@@ -404,7 +404,7 @@ def main() -> None:
     )
     name = sd.query_devices(sd.default.device[0])["name"]
     print(f"Hazır. Mikrofon: {name}. Çıkış: Ctrl+C", flush=True)
-    converse(cfg, wake, stt, engine, speaker)
+    converse(cfg, wake, stt, engine, speaker, typed)
 
 
 if __name__ == "__main__":

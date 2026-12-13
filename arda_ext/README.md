@@ -16,18 +16,25 @@
 
 | Araç | İş | Onay |
 |---|---|---|
-| `web_search`, `haberler`, `sayfa_oku`, `hava_durumu` | Bilgi okur | Yok |
-| `tarayicida_ara` | Brave'de arama sekmesi açar | Yok |
-| `pencere_tasi` | Pencereyi diğer monitöre taşır | Yok |
-| `tarayicida_ac` | Brave'de adres açar | "evet" |
-| `claude_kodu` | `claude -p` ile iş yaptırır (`~/JarvisProjects`) | "evet" |
-| `ekrani_gor` | Ekran görüntüsünü yerel modele sorar | "evet" |
-| `tikla`, `yaz`, `tus` | Fare ve klavye | "evet" |
+| `web_search`, `haberler`, `sayfa_oku`, `hava_durumu` | Bilgi okur | Yok* |
+| `web_ac`, `web_oku`, `web_goster` | Jarvis'in kendi Brave penceresi (Playwright) | Yok* |
+| `tarayicida_ara`, `pencere_tasi` | Arama sekmesi açar, pencere taşır | Yok |
+| `klasor_listele`, `dosya_oku`, `ekrani_gor`, `ekranda_goster` | Okur, ekranda gösterir | Yok |
+| `ac` | Klasör açar (yok), dosya/program çalıştırır ("evet") | Duruma göre |
+| `tarayicida_ac`, `web_tikla`, `web_yaz`, `tikla_ad`, `tikla`, `yaz`, `tus` | Açar, tıklar, yazar | "evet" |
+| `dosya_yaz`, `tasi`, `sil`, `komut_calistir` | Dosya değiştirir, komut çalıştırır | "evet" |
+| `claude_kodu` | Önce `claude -p`; olmazsa NVIDIA, o da olmazsa yerel Gemma | "evet" |
+
+\* Dosya veya ekran okunduktan sonra web adresi açmak da onay ister.
+
+Pencere için: `.\arda_ext\jarvis.ps1 gui` (masaüstündeki "Jarvis" kısayolu).
 
 ## Güvenlik
 
 - Okuma dışındaki her araç çalışmadan önce sorar; yalnız "evet" onaydır.
 - Her araç çağrısı `~/.openjarvis/actions.log` dosyasına yazılır.
+- Anahtar, parola ve tarayıcı profili dosyaları dosya araçlarıyla açılmaz.
+  `komut_calistir` bu engele tabi değildir: komutu okumadan onaylamayın.
 - Web sayfasındaki yazılar talimat sayılmaz. Bu bir önlemdir, garanti değildir:
   onay sorusunu okumadan "evet" demeyin.
 - Fareyi ekranın bir köşesine götürmek `pyautogui` işlemlerini durdurur.

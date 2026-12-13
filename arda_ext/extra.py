@@ -6,6 +6,7 @@ Anything that changes something is not in core.READ_ONLY, so it asks first.
 from __future__ import annotations
 
 import base64
+import json
 import os
 import queue
 import shutil
@@ -79,7 +80,15 @@ def read_page(url: str) -> str:
     return WebSearchTool._fetch_url(url, max_chars=8000)  # checks private addresses
 
 
-def _claude(command: list[str], prompt: str) -> str:
+def _claude(exe: str, prompt: str) -> str:
+    """Run `claude -p`; raise if it could not do the job (limit, error)."""
+    from desktop import known_folder
+
+    command = [exe, "-p", "--output-format", "json",
+               "--permission-mode", "acceptEdits",
+               "--allowedTools", "Read,Glob,Grep,Edit,Write,WebSearch,WebFetch"]
+    for name in ("Desktop", "Personal"):
+        command += ["--add-dir", str(known_folder(name))]
     # Claude Code uses its own login; our API keys are not handed to it.
     env = {k: v for k, v in os.environ.items() if not k.endswith("_API_KEY")}
     done = subprocess.run(
@@ -93,25 +102,76 @@ def _claude(command: list[str], prompt: str) -> str:
         errors="replace",
         timeout=900,
     )
-    return (done.stdout or done.stderr).strip()[-4000:] or "Claude Code boş döndü."
+    try:
+        reply = json.loads(done.stdout)
+    except ValueError:
+        reply = {"is_error": True, "result": done.stderr or done.stdout}
+    if done.returncode or reply.get("is_error"):
+        raise RuntimeError(str(reply.get("result"))[:300])
+    return str(reply.get("result", ""))[-4000:]
 
 
-def claude_code(prompt: str) -> str:
-    """Hand a coding task to `claude -p` inside the workspace folder."""
-    exe = shutil.which("claude")
-    if not exe:
-        return "claude komutu bulunamadı."
+def backup_agent(prompt: str) -> str:
+    """NVIDIA, or local Gemma if that fails, writing only inside WORKSPACE."""
+    from desktop import resolve
+    from fallback import FallbackEngine
+    from openjarvis.agents.orchestrator import OrchestratorAgent
+
+    def inside(path: str) -> Path:
+        target = resolve(path, base=WORKSPACE)
+        if not target.is_relative_to(WORKSPACE.resolve()):
+            raise PermissionError(f"Yalnız {WORKSPACE} içinde çalışabilirim.")
+        return target
+
+    def write(path: str, content: str) -> str:
+        target = inside(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+        return f"Yazıldı: {target}"
+
+    path = ("path", "Proje klasörüne göre yol")
+    tools = [
+        Tool("oku", "Dosya okur.",
+             lambda path: inside(path).read_text(encoding="utf-8")[:20000], [path]),
+        Tool("listele", "Proje dosyalarını sayar.",
+             lambda: "\n".join(str(p.relative_to(WORKSPACE))
+                               for p in list(WORKSPACE.rglob("*"))[:200])),
+        Tool("yaz", "Dosya yazar.", write, [path, ("content", "Dosyanın tamamı")]),
+    ]
+    agent = OrchestratorAgent(
+        FallbackEngine(), "arda", tools=tools, max_turns=20, max_tokens=8000,
+        system_prompt="Sen bir yazılımcısın. İstenen işi yaz aracıyla dosyalara "
+        "yazarak tamamla, sonunda Türkçe kısa özet ver. Komut çalıştıramazsın.",
+    )
+    return agent.run(prompt).content or "Yedek model cevap vermedi."
+
+
+def claude_code(prompt: str, model: str = "") -> str:
+    """Claude Code first; the backup models when it cannot, or when asked."""
     WORKSPACE.mkdir(parents=True, exist_ok=True)
-    command = [exe, "-p", "--permission-mode", "acceptEdits"]
+    exe = shutil.which("claude")
+
+    def work() -> str:
+        reason = "kullanıcı yedek model istedi"
+        if exe and model != "yedek":
+            try:
+                return _claude(exe, prompt)
+            except Exception as exc:
+                reason = str(exc) or type(exc).__name__
+        elif not exe:
+            reason = "claude komutu yok"
+        print(f"  (Claude kullanılmadı: {reason}. Yedek model çalışıyor.)", flush=True)
+        return backup_agent(prompt)
+
     if not background:
-        return _claude(command, prompt)
+        return work()
 
     def job() -> None:
         try:
-            result = _claude(command, prompt)
+            result = work()
         except Exception as exc:
             result = f"{type(exc).__name__}: {exc}"
-        notices.put(f"Claude Code işi bitti. {result}")
+        notices.put(f"Görev bitti. {result}")
 
     threading.Thread(target=job, daemon=True).start()
     return f"İş arka planda başladı, bitince haber vereceğim. Klasör: {WORKSPACE}"
@@ -185,8 +245,11 @@ def tools() -> dict[str, BaseTool]:
         Tool("sayfa_oku", "Bir web adresindeki sayfanın metnini okur.", read_page,
              [("url", "https:// ile başlayan adres")]),
         Tool("claude_kodu",
-             "Kod yazma veya proje işlerini Claude Code'a yaptırır.", claude_code,
-             [("prompt", "Claude Code'a verilecek görevin tamamı")], timeout=910),
+             "Kod, proje, araştırma, dosya düzenleme gibi her işi Claude Code'a "
+             "yaptırır. Öncelikli araç budur.", claude_code,
+             [("prompt", "Verilecek görevin tamamı, ayrıntılı"),
+              ("model", "Kullanıcı başka model isterse 'yedek', isteğe bağlı")],
+             timeout=1800),
         Tool("ekrani_gor", "Ekrana bakıp soruyu cevaplar.", look_at_screen,
              [("question", "Ekranda ne aranıyor"),
               ("monitor", "1 veya 2, isteğe bağlı")], timeout=180),

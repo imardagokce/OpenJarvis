@@ -5,3 +5,8 @@ edge-tts==7.4.2
 tavily-python>=0.5
 mss>=9
 pyautogui>=0.9.54
+playwright>=1.50
+uiautomation>=2.0.20
+send2trash>=1.8
+pypdf>=4
+python-docx>=1.1
