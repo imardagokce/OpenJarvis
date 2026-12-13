@@ -1,0 +1,9 @@
+# Copy to ~/.openjarvis/arda.toml. Tiers are tried top to bottom.
+[[tier]]
+engine = "nim"
+model = "nvidia/nemotron-3-ultra-550b-a55b"
+timeout = 60
+
+[[tier]]
+engine = "ollama"
+model = "qwen3:14b"

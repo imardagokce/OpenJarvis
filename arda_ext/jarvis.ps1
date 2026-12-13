@@ -17,8 +17,16 @@ try {
         }
     }
     $env:PYTHONUTF8 = '1'
-    uv run --no-sync --project (Split-Path $PSScriptRoot -Parent) jarvis @args
-    $code = $LASTEXITCODE
+    # The "arda" engine exists only through this launcher, so its settings live in
+    # a separate file and plain `uv run jarvis` keeps a working local config.
+    $oldConfig = $env:OPENJARVIS_CONFIG
+    $ardaConfig = Join-Path $HOME '.openjarvis\config.arda.toml'
+    if (-not $oldConfig -and (Test-Path $ardaConfig)) { $env:OPENJARVIS_CONFIG = $ardaConfig }
+    try {
+        uv run --no-sync --project (Split-Path $PSScriptRoot -Parent) python (Join-Path $PSScriptRoot 'run.py') @args
+        $code = $LASTEXITCODE
+    }
+    finally { $env:OPENJARVIS_CONFIG = $oldConfig }
 }
 finally {
     foreach ($item in $loaded) { [Environment]::SetEnvironmentVariable($item.Name, $item.Old) }
